@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>메이플스토리 스킬 타이머 - 반복 알림 타이머</title>
+<meta name="description" content="메이플스토리 스킬 재사용 타이밍을 위한 반복 알림 타이머. 알림 간격, 전체 반복 주기, 재시작 딜레이, 종료 시각을 자유롭게 설정할 수 있습니다.">
+<meta name="keywords" content="메이플스토리, 스킬 타이머, 반복 타이머, 알림 타이머, 솔 야누스, 히어로, 불독, 보우마스터, 보마, 나이트로드, 나로, 바이퍼, 팔라딘, 썬콜, 신궁, 새도어, 섀도어, 캡틴, 다크나이트, 닼나, 비숍, 패스파인더, 패파, 듀얼블레이더, 듀블, 캐논슈터, 캐슈, 소울마스터, 소마, 플레임위자드, 플위, 윈드브레이커, 윈브, 나이트워커, 나워, 스트라이커, 미하일, 아란, 에반, 메르세데스, 메세, 팬텀, 은월, 루미너스, 루미, 블래스터, 배틀메이지, 배메, 와일드헌터, 와헌, 메카닉, 데몬슬레이어, 데슬, 제논, 데몬어벤져, 카이저, 카인, 카데나, 엔젤릭버스터, 엔버, 제로, 키네시스, 키네, 아델, 일리움, 칼리, 아크, 렌, 라라, 호영, 레테">
+<meta property="og:type" content="website">
+<meta property="og:title" content="메이플스토리 스킬 타이머 - 반복 알림 타이머">
+<meta property="og:description" content="스킬 알림 간격, 전체 반복 주기, 재시작 딜레이, 종료 시각까지 설정 가능한 메이플스토리용 반복 타이머입니다.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="메이플스토리 스킬 타이머">
+<meta name="twitter:description" content="스킬 알림 간격, 전체 반복 주기, 재시작 딜레이, 종료 시각까지 설정 가능한 메이플스토리용 반복 타이머입니다.">
+<meta name="robots" content="index, follow">
+<style>
+  :root{
+    --tile-1: #272729;
+    --tile-2: #2a2a2c;
+    --tile-3: #252527;
+    --on-dark: #ffffff;
+    --body-muted: #cccccc;
+    --primary: #f7941d;
+    --primary-focus: #ff9f3d;
+    --primary-on-dark: #f6c89b;
+    --hairline-dark: rgba(255,255,255,0.08);
+    --divider-dark: rgba(255,255,255,0.06);
+    --product-shadow: rgba(0,0,0,0.35) 3px 5px 30px 0px;
+  }
+  *{ box-sizing: border-box; }
+  html,body{
+    margin:0; padding:0; min-height:100%;
+    background: var(--tile-3);
+    color: var(--on-dark);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Pretendard, "Malgun Gothic", sans-serif;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .card{
+    width: min(420px, 92vw);
+    border-radius: 22px;
+    overflow: hidden;
+    text-align:center;
+  }
+  .band{ padding: 32px 28px; }
+  .band-header{ background: var(--tile-1); padding-top: 36px; padding-bottom: 26px; }
+  .band-marks{ background: var(--tile-2); padding: 20px 20px; }
+  .band-settings{ background: var(--tile-3); padding: 24px 24px; }
+  .band-footer{ background: var(--tile-2); padding: 22px 24px 26px; }
+
+  .eyebrow{
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--body-muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .ring-wrap{
+    position: relative;
+    width: 240px; height: 240px;
+    margin: 0 auto 20px;
+    filter: drop-shadow(var(--product-shadow));
+  }
+  svg{ transform: rotate(-90deg); width:100%; height:100%; }
+  .ring-track{ fill:none; stroke: rgba(255,255,255,0.10); stroke-width: 10; }
+  .ring-progress{
+    fill:none; stroke: var(--primary-on-dark); stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease;
+  }
+  .ring-progress.flash{ stroke: #ffb15c; }
+  .ring-progress.paused{ stroke: var(--body-muted); }
+  .ring-track-mega{ fill:none; stroke: rgba(255,255,255,0.07); stroke-width: 4; }
+  .ring-progress-mega{
+    fill:none; stroke: #b89a82; stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.85;
+    transition: stroke-dashoffset 0.1s linear;
+  }
+  .time-display{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .time-num{
+    font-family: "SF Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 46px; font-weight: 600; letter-spacing: -0.02em;
+    color: var(--on-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .cycle-label{
+    margin-top: 8px;
+    font-size: 14px; font-weight: 400; color: var(--body-muted); letter-spacing: 0;
+  }
+  .controls{ display:flex; gap: 10px; margin-top: 22px; }
+  button{
+    flex:1;
+    border:none; border-radius: 9999px;
+    padding: 13px 0;
+    font-size: 16px; font-weight: 400;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+  button:active{ transform: scale(0.95); }
+  .btn-start{
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .btn-start:hover{ background: var(--primary-focus); }
+  .btn-stop{
+    background: transparent;
+    color: var(--primary-on-dark);
+    border: 1px solid rgba(246,200,155,0.55);
+  }
+  .btn-stop:hover{ border-color: var(--primary-on-dark); }
+  .btn-stop:disabled, .btn-start:disabled{
+    opacity: 0.35; cursor: not-allowed;
+  }
+
+  .marks{
+    display:flex;
+    font-size: 12.5px; color: var(--body-muted);
+  }
+  .mark{
+    flex:1;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    padding: 4px 8px;
+    position: relative;
+    transition: color 0.3s ease;
+  }
+  .mark:not(:last-child)::after{
+    content:'';
+    position:absolute; right:0; top:15%; bottom:15%;
+    width:1px; background: var(--hairline-dark);
+  }
+  .mark.hit{ color: var(--primary-on-dark); }
+  .dot{ width:5px; height:5px; border-radius:50%; background: currentColor; opacity:0.7; }
+
+  .settings{
+    display: flex;
+    flex-direction: column;
+  }
+  .setting-row{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--divider-dark);
+  }
+  .setting-row:last-child{ border-bottom: none; padding-bottom: 0; }
+  .setting-row:first-child{ padding-top: 0; }
+  .setting-row label{
+    font-size: 13.5px;
+    color: var(--body-muted);
+    flex: 0 0 auto;
+  }
+  .setting-input{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .setting-input input[type="number"]{
+    width: 48px;
+    background: var(--tile-1);
+    border: 1px solid var(--hairline-dark);
+    border-radius: 8px;
+    color: var(--on-dark);
+    font-family: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    padding: 6px 6px;
+    text-align: center;
+    -moz-appearance: textfield;
+  }
+  .setting-input input[type="number"]::-webkit-outer-spin-button,
+  .setting-input input[type="number"]::-webkit-inner-spin-button{
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .setting-input input[type="number"]:focus{
+    outline: none;
+    border-color: var(--primary-on-dark);
+  }
+  .setting-input input[type="number"]:disabled{
+    opacity: 0.4;
+  }
+  .setting-input .unit{
+    font-size: 12px;
+    color: var(--body-muted);
+  }
+
+  .volume-row{
+    display:flex; align-items:center; gap: 10px;
+    margin-bottom: 18px;
+  }
+  .vol-icon{ font-size: 14px; opacity: 0.8; flex: 0 0 auto; }
+  .vol-num{
+    font-size: 12px; color: var(--body-muted);
+    width: 26px; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"]{
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.12);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--primary-on-dark);
+    cursor: pointer;
+    box-shadow: 0 0 0 4px rgba(246,200,155,0.28);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width: 14px; height: 14px;
+    border: none;
+    border-radius: 50%;
+    background: var(--primary-on-dark);
+    cursor: pointer;
+    box-shadow: 0 0 0 4px rgba(246,200,155,0.28);
+  }
+
+  .status{
+    font-size: 12.5px;
+    color: var(--body-muted);
+    min-height: 16px;
+  }
+  .status.running{ color: var(--primary-on-dark); }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="band band-header">
+    <div class="eyebrow">쌀숭이 스킬 타이머</div>
+
+    <div class="ring-wrap">
+      <svg viewBox="0 0 240 240">
+        <circle class="ring-track" cx="120" cy="120" r="104"></circle>
+        <circle id="ringProgress" class="ring-progress" cx="120" cy="120" r="104"
+                stroke-dasharray="653.45" stroke-dashoffset="653.45"></circle>
+        <circle class="ring-track-mega" cx="120" cy="120" r="96.5"></circle>
+        <circle id="ringProgressMega" class="ring-progress-mega" cx="120" cy="120" r="96.5"
+                stroke-dasharray="606.37" stroke-dashoffset="606.37"></circle>
+      </svg>
+      <div class="time-display">
+        <div class="time-num" id="timeNum">00:00</div>
+        <div class="cycle-label" id="cycleLabel">대기 중</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-start" id="startBtn">시작</button>
+      <button class="btn-stop" id="stopBtn" disabled>전체 종료</button>
+    </div>
+  </div>
+
+  <div class="band band-marks">
+    <div class="marks">
+      <div class="mark" id="mark5"><span class="dot"></span><span id="markIntervalText">5초마다</span></div>
+      <div class="mark" id="mark120"><span class="dot"></span><span id="markTotalText">2:00 · 리셋</span></div>
+      <div class="mark" id="markMega"><span class="dot"></span><span id="markMegaText">30:00 · 종료</span></div>
+    </div>
+  </div>
+
+  <div class="band band-settings">
+    <div class="settings">
+      <div class="setting-row">
+        <label for="intervalInput">알림 간격</label>
+        <div class="setting-input">
+          <input type="number" id="intervalInput" min="1" max="3599" value="5">
+          <span class="unit">초마다</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="totalMinInput">전체 반복 주기</label>
+        <div class="setting-input">
+          <input type="number" id="totalMinInput" min="0" max="59" value="2">
+          <span class="unit">분</span>
+          <input type="number" id="totalSecInput" min="0" max="59" value="0">
+          <span class="unit">초</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="delayInput">재시작 딜레이</label>
+        <div class="setting-input">
+          <input type="number" id="delayInput" min="0" max="600" value="0">
+          <span class="unit">초</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="megaMinInput">타이머 종료</label>
+        <div class="setting-input">
+          <input type="number" id="megaMinInput" min="0" max="999" value="30">
+          <span class="unit">분</span>
+          <input type="number" id="megaSecInput" min="0" max="59" value="0">
+          <span class="unit">초</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band band-footer">
+    <div class="volume-row">
+      <span class="vol-icon">🔈</span>
+      <input type="range" id="volumeSlider" min="0" max="100" value="80">
+      <span class="vol-icon">🔊</span>
+      <span class="vol-num" id="volumeNum">80</span>
+    </div>
+    <div class="status" id="status">시작 버튼을 누르면 설정한 간격마다 알림음이 울리고<br>설정한 주기마다 자동으로 리셋되어 반복됩니다.</div>
+  </div>
+</div>
+
+<script>
+  let TOTAL = 120;   // 한 사이클 길이(초) - 설정값으로 덮어씀
+  let INTERVAL = 5;  // 알림 간격(초) - 설정값으로 덮어씀
+  let DELAY = 0;     // 재시작 전 딜레이(초) - 설정값으로 덮어씀
+  let MEGA = 1800;   // 최종(전체) 반복 주기(초) - 설정값으로 덮어씀, 기본 30분
+  const CIRC = 2 * Math.PI * 104;
+  const CIRC_MEGA = 2 * Math.PI * 96.5;
+
+  const ring = document.getElementById('ringProgress');
+  const ringMega = document.getElementById('ringProgressMega');
+  const timeNum = document.getElementById('timeNum');
+  const cycleLabel = document.getElementById('cycleLabel');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const statusEl = document.getElementById('status');
+  const mark5 = document.getElementById('mark5');
+  const mark120 = document.getElementById('mark120');
+  const markMega = document.getElementById('markMega');
+  const markIntervalText = document.getElementById('markIntervalText');
+  const markTotalText = document.getElementById('markTotalText');
+  const markMegaText = document.getElementById('markMegaText');
+  const volumeSlider = document.getElementById('volumeSlider');
+  const volumeNum = document.getElementById('volumeNum');
+  const intervalInput = document.getElementById('intervalInput');
+  const totalMinInput = document.getElementById('totalMinInput');
+  const totalSecInput = document.getElementById('totalSecInput');
+  const delayInput = document.getElementById('delayInput');
+  const megaMinInput = document.getElementById('megaMinInput');
+  const megaSecInput = document.getElementById('megaSecInput');
+  const settingInputs = [intervalInput, totalMinInput, totalSecInput, delayInput, megaMinInput, megaSecInput];
+
+  ring.style.strokeDasharray = CIRC;
+  ring.style.strokeDashoffset = CIRC;
+  ringMega.style.strokeDasharray = CIRC_MEGA;
+  ringMega.style.strokeDashoffset = CIRC_MEGA;
+
+  let running = false;
+  let phase = 'idle'; // 'running' | 'delay'
+  let cycleStartTs = null;
+  let delayStartTs = null;
+  let rafId = null;
+  let lastIntervalIndex = 0; // 마지막으로 울린 간격 구간 번호
+  let cycleEndFired = false; // 이번 회차의 전체 주기 완료 알림이 이미 울렸는지
+  let cycleCount = 0;
+  let megaCycleCount = 0;
+  let sessionStartTs = null; // 타이머 시작 시각 - 딜레이 중에도 멈추지 않고 계속 흐름
+  let audioCtx = null;
+  let compressor = null;
+  let compressorInput = null;
+  let volume = parseInt(volumeSlider.value, 10) / 100;
+
+  volumeSlider.addEventListener('input', () => {
+    volume = parseInt(volumeSlider.value, 10) / 100;
+    volumeNum.textContent = volumeSlider.value;
+  });
+
+  function ensureAudio(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -3;
+      compressor.knee.value = 2;
+      compressor.ratio.value = 20;
+      compressor.attack.value = 0.001;
+      compressor.release.value = 0.1;
+      const boostGain = audioCtx.createGain();
+      boostGain.gain.value = 1.8;
+      boostGain.connect(compressor);
+      compressor.connect(audioCtx.destination);
+      compressorInput = boostGain;
+    }
+    if(audioCtx.state === 'suspended'){ audioCtx.resume(); }
+  }
+
+  function playDing(){
+    if(volume <= 0) return;
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const peak = 1.4 * volume;
+
+    [1046.5, 2093, 1568.0, 523.25].forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      const level = i === 0 ? peak : peak * 0.6;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(level, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+      osc.connect(gain).connect(compressorInput);
+      osc.start(now);
+      osc.stop(now + 0.7);
+    });
+  }
+
+  // 1차 알림
+  function playDingTwice(){
+    playDing();
+    setTimeout(playDing, 320);
+  }
+
+  // 2차 알림 - 전체 반복 주기
+  function playCycleDing(){
+    if(volume <= 0) return;
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const peak = 1.4 * volume;
+
+    [659.25, 987.77].forEach((freq, i) => {
+      const start = now + i * 0.14;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(peak, start + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+      osc.connect(gain).connect(compressorInput);
+      osc.start(start);
+      osc.stop(start + 0.6);
+    });
+  }
+
+  function playCycleDingTwice(){
+    playCycleDing();
+    setTimeout(playCycleDing, 460);
+  }
+
+  // 타이머 종료 알림
+  function playMegaFanfare(){
+    if(volume <= 0) return;
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const peak = 0.4 * volume;
+
+    [392.0, 523.25, 659.25, 784.0].forEach((freq, i) => {
+      const start = now + i * 0.11;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(peak * 0.45, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.5);
+      osc.connect(gain).connect(compressorInput);
+      osc.start(start);
+      osc.stop(start + 0.55);
+    });
+  }
+
+  function playMegaFanfareTwice(){
+    playMegaFanfare();
+    setTimeout(playMegaFanfare, 620);
+  }
+
+  function flashRing(){
+    ring.classList.add('flash');
+    setTimeout(() => ring.classList.remove('flash'), 400);
+  }
+
+  function pulseMark(el){
+    el.classList.add('hit');
+    setTimeout(() => el.classList.remove('hit'), 400);
+  }
+
+  function formatTime(sec){
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function updateMarkLabels(){
+    markIntervalText.textContent = `${INTERVAL}초마다`;
+    markTotalText.textContent = `${formatTime(TOTAL)} · 리셋`;
+    markMegaText.textContent = `${formatTime(MEGA)} · 종료`;
+  }
+
+  function readSettingsFromInputs(){
+    let interval = parseInt(intervalInput.value, 10);
+    let min = parseInt(totalMinInput.value, 10);
+    let sec = parseInt(totalSecInput.value, 10);
+    let delay = parseInt(delayInput.value, 10);
+    let megaMin = parseInt(megaMinInput.value, 10);
+    let megaSec = parseInt(megaSecInput.value, 10);
+
+    if(!Number.isFinite(interval) || interval < 1) interval = 5;
+    if(!Number.isFinite(min) || min < 0) min = 0;
+    if(!Number.isFinite(sec) || sec < 0) sec = 0;
+    if(!Number.isFinite(delay) || delay < 0) delay = 0;
+    if(!Number.isFinite(megaMin) || megaMin < 0) megaMin = 0;
+    if(!Number.isFinite(megaSec) || megaSec < 0) megaSec = 0;
+
+    let total = min * 60 + sec;
+    if(total < 1) total = 120; // 전체 주기가 0이면 기본값으로 복구
+
+    let mega = megaMin * 60 + megaSec;
+    if(mega < 1) mega = 1800; // 최종 주기가 0이면 기본값으로 복구
+
+    intervalInput.value = interval;
+    totalMinInput.value = Math.floor(total / 60);
+    totalSecInput.value = total % 60;
+    delayInput.value = delay;
+    megaMinInput.value = Math.floor(mega / 60);
+    megaSecInput.value = mega % 60;
+
+    INTERVAL = interval;
+    TOTAL = total;
+    DELAY = delay;
+    MEGA = mega;
+    updateMarkLabels();
+  }
+
+  settingInputs.forEach(el => el.addEventListener('change', readSettingsFromInputs));
+  updateMarkLabels();
+
+  function tick(){
+    if(!running) return;
+    const now = Date.now();
+
+    if(phase === 'running'){
+      const elapsed = (now - cycleStartTs) / 1000;
+      const clamped = Math.min(elapsed, TOTAL);
+
+      const sessionElapsed = (now - sessionStartTs) / 1000;
+      if(sessionElapsed >= MEGA){
+        playMegaFanfareTwice();
+        flashRing();
+        pulseMark(markMega);
+        stopTimer(`타이머 종료(${formatTime(MEGA)})에 도달해 타이머가 종료되었습니다.`);
+        return;
+      }
+
+      timeNum.textContent = formatTime(clamped);
+      const progress = clamped / TOTAL;
+      ring.classList.remove('paused');
+      ring.style.strokeDashoffset = CIRC * (1 - progress);
+
+      const megaProgress = Math.min(sessionElapsed / MEGA, 1);
+      ringMega.style.strokeDashoffset = CIRC_MEGA * (1 - megaProgress);
+
+      const currentIntervalIndex = Math.floor(elapsed / INTERVAL);
+      if(currentIntervalIndex > lastIntervalIndex){
+        lastIntervalIndex = currentIntervalIndex;
+        if(currentIntervalIndex * INTERVAL < TOTAL){
+          playDingTwice();
+          flashRing();
+          pulseMark(mark5);
+        }
+      }
+
+      if(elapsed >= TOTAL && !cycleEndFired){
+        cycleEndFired = true;
+        playCycleDingTwice();
+        flashRing();
+        pulseMark(mark120);
+      }
+
+      if(elapsed >= TOTAL){
+        if(DELAY > 0){
+          phase = 'delay';
+          delayStartTs = now;
+          cycleLabel.textContent = `일시정지 · 재시작까지 대기`;
+          statusEl.textContent = `카운트가 멈췄습니다. ${DELAY}초 후 자동으로 재시작됩니다.`;
+        } else {
+          // 딜레이가 없으면 즉시 다음 회차 시작
+          cycleCount += 1;
+          cycleStartTs = now;
+          lastIntervalIndex = 0;
+          cycleEndFired = false;
+          cycleLabel.textContent = `실행 중 · ${cycleCount + 1}회차`;
+        }
+      }
+    } else if(phase === 'delay'){
+      const delayElapsed = (now - delayStartTs) / 1000;
+      const remaining = Math.max(0, DELAY - delayElapsed);
+
+      const sessionElapsed = (now - sessionStartTs) / 1000;
+      if(sessionElapsed >= MEGA){
+        playMegaFanfareTwice();
+        flashRing();
+        pulseMark(markMega);
+        stopTimer(`타이머 종료(${formatTime(MEGA)})에 도달해 타이머가 종료되었습니다.`);
+        return;
+      }
+
+      timeNum.textContent = formatTime(remaining);
+      ring.classList.add('paused');
+      const delayProgress = DELAY > 0 ? (1 - remaining / DELAY) : 1;
+      ring.style.strokeDashoffset = CIRC * (1 - delayProgress);
+
+      const megaProgressDelay = Math.min(sessionElapsed / MEGA, 1);
+      ringMega.style.strokeDashoffset = CIRC_MEGA * (1 - megaProgressDelay);
+
+      if(delayElapsed >= DELAY){
+        cycleCount += 1;
+        phase = 'running';
+        cycleStartTs = now;
+        lastIntervalIndex = 0;
+        cycleEndFired = false;
+        ring.classList.remove('paused');
+        cycleLabel.textContent = `실행 중 · ${cycleCount + 1}회차`;
+      }
+    }
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startTimer(){
+    ensureAudio();
+    readSettingsFromInputs();
+    running = true;
+    phase = 'running';
+    cycleCount = 0;
+    megaCycleCount = 0;
+    cycleStartTs = Date.now();
+    sessionStartTs = Date.now();
+    lastIntervalIndex = 0;
+    cycleEndFired = false;
+    ringMega.style.strokeDashoffset = CIRC_MEGA;
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    settingInputs.forEach(el => el.disabled = true);
+    cycleLabel.textContent = '실행 중 · 1회차';
+    statusEl.textContent = '';
+    statusEl.classList.add('running');
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stopTimer(customMessage){
+    running = false;
+    phase = 'idle';
+    if(rafId) cancelAnimationFrame(rafId);
+    cycleStartTs = null;
+    delayStartTs = null;
+    sessionStartTs = null;
+    lastIntervalIndex = 0;
+    cycleEndFired = false;
+    ring.classList.remove('paused');
+    ring.style.strokeDashoffset = CIRC;
+    ringMega.style.strokeDashoffset = CIRC_MEGA;
+    timeNum.textContent = '00:00';
+    cycleLabel.textContent = '대기 중';
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    settingInputs.forEach(el => el.disabled = false);
+    statusEl.classList.remove('running');
+    if(customMessage){
+      statusEl.textContent = customMessage;
+    } else {
+      statusEl.innerHTML = '시작 버튼을 누르면 설정한 간격마다 알림음이 울리고<br>설정한 주기마다 자동으로 리셋되어 반복됩니다.';
+    }
+  }
+
+  startBtn.addEventListener('click', startTimer);
+  stopBtn.addEventListener('click', () => stopTimer());
+</script>
+
+</body>
+</html>
