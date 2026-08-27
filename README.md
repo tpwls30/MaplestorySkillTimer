@@ -5,6 +5,10 @@
 
 유튜브를 보면서 소리만 듣고 키를 눌러보세요.
 
+```
+https://tpwls30.github.io/MaplestorySkillTimer/
+```
+
 ## 주요 기능
  
 - **알림 간격**: N초마다 1차 알림음이 울립니다.
