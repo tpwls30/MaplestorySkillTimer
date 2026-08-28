@@ -5,9 +5,9 @@
 
 유튜브를 보면서 소리만 듣고 키를 눌러보세요.
 
-```
-https://tpwls30.github.io/MaplestorySkillTimer/
-```
+
+[메이플스토리 스킬 타이머 - 바로가기](https://tpwls30.github.io/MaplestorySkillTimer/)
+
 
 ## 주요 기능
  
