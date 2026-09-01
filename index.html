@@ -274,8 +274,8 @@
       <div class="setting-row">
         <label for="intervalInput">알림 간격</label>
         <div class="setting-input">
-          <input type="number" id="intervalInput" min="1" max="3599" value="5">
-          <span class="unit">초마다</span>
+          <input type="number" id="intervalInput" min="0" max="3599" value="5">
+          <span class="unit">초마다 (0=끄기)</span>
         </div>
       </div>
       <div class="setting-row">
@@ -489,7 +489,13 @@
   }
 
   function updateMarkLabels(){
-    markIntervalText.textContent = `${INTERVAL}초마다`;
+    if(INTERVAL > 0){
+      markIntervalText.textContent = `${INTERVAL}초마다`;
+      mark5.style.opacity = '';
+    } else {
+      markIntervalText.textContent = '알림 꺼짐';
+      mark5.style.opacity = '0.45';
+    }
     markTotalText.textContent = `${formatTime(TOTAL)} · 리셋`;
     markMegaText.textContent = `${formatTime(MEGA)} · 종료`;
   }
@@ -502,7 +508,7 @@
     let megaMin = parseInt(megaMinInput.value, 10);
     let megaSec = parseInt(megaSecInput.value, 10);
 
-    if(!Number.isFinite(interval) || interval < 1) interval = 5;
+    if(!Number.isFinite(interval) || interval < 0) interval = 5;
     if(!Number.isFinite(min) || min < 0) min = 0;
     if(!Number.isFinite(sec) || sec < 0) sec = 0;
     if(!Number.isFinite(delay) || delay < 0) delay = 0;
@@ -557,13 +563,15 @@
       const megaProgress = Math.min(sessionElapsed / MEGA, 1);
       ringMega.style.strokeDashoffset = CIRC_MEGA * (1 - megaProgress);
 
-      const currentIntervalIndex = Math.floor(elapsed / INTERVAL);
-      if(currentIntervalIndex > lastIntervalIndex){
-        lastIntervalIndex = currentIntervalIndex;
-        if(currentIntervalIndex * INTERVAL < TOTAL){
-          playDingTwice();
-          flashRing();
-          pulseMark(mark5);
+      if(INTERVAL > 0){
+        const currentIntervalIndex = Math.floor(elapsed / INTERVAL);
+        if(currentIntervalIndex > lastIntervalIndex){
+          lastIntervalIndex = currentIntervalIndex;
+          if(currentIntervalIndex * INTERVAL < TOTAL){
+            playDingTwice();
+            flashRing();
+            pulseMark(mark5);
+          }
         }
       }
 
